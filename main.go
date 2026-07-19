@@ -20,6 +20,7 @@ import (
     "time"
 
     "github.com/adam0888/Sentinelpool-/config"
+    "github.com/adam0888/Sentinelpool-/engine"
     "github.com/adam0888/Sentinelpool-/patroni"
     "github.com/adam0888/Sentinelpool-/pool"
     "github.com/adam0888/Sentinelpool-/signals"
@@ -75,6 +76,16 @@ func main() {
 
     // Periodic load metrics logging (every 10s) for operational visibility.
     go logLoadMetrics(ctx, window, collector)
+
+    // Decision engine: reads aggregated load signals from the rolling window
+    // and adjusts PgBouncer pool sizes live via the admin console. Combines
+    // dynamic pool sizing and failover awareness in a single control loop.
+    eng, err := engine.New(cfg, window)
+    if err != nil {
+        log.Fatalf("engine: %v", err)
+    }
+    eng.Start(ctx)
+    defer eng.Shutdown()
 
     log.Println("SentinelPool running. Press Ctrl+C to stop.")
 
